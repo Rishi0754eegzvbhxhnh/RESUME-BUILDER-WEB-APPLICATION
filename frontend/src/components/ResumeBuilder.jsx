@@ -690,6 +690,188 @@ const ResumeBuilder = () => {
                             </div>
                         )}
                     </div>
+
+                    {/* SKILLS */}
+                    <div className="section-card" id="skills">
+                        <div className="section-header" onClick={() => toggleSection('skills')}>
+                            <span className="section-icon">⚡</span>
+                            <span className="section-title">Skills</span>
+                            <span className={`section-toggle ${sectionsExpanded.skills ? 'open' : ''}`}>▼</span>
+                        </div>
+                        {sectionsExpanded.skills && (
+                            <div className="section-body">
+                                <div className="skill-tags">
+                                    {state.skills.map((skill, index) => (
+                                        <div key={index} className="skill-tag">
+                                            {skill}
+                                            <button onClick={() => {
+                                                const newSkills = [...state.skills];
+                                                newSkills.splice(index, 1);
+                                                setState(p => ({ ...p, skills: newSkills }));
+                                            }}>✕</button>
+                                        </div>
+                                    ))}
+                                </div>
+                                <div className="skill-input-row" style={{ marginTop: '10px' }}>
+                                    <input
+                                        type="text"
+                                        placeholder="e.g. JavaScript, React, Project Management and press Enter"
+                                        onKeyDown={(e) => {
+                                            if (e.key === 'Enter' && e.target.value.trim()) {
+                                                e.preventDefault();
+                                                const newSkills = [...state.skills, e.target.value.trim()];
+                                                setState(p => ({ ...p, skills: newSkills }));
+                                                e.target.value = '';
+                                            }
+                                        }}
+                                    />
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* PROJECTS */}
+                    <div className="section-card" id="projects">
+                        <div className="section-header" onClick={() => toggleSection('projects')}>
+                            <span className="section-icon">🚀</span>
+                            <span className="section-title">Projects</span>
+                            <span className={`section-toggle ${sectionsExpanded.projects ? 'open' : ''}`}>▼</span>
+                        </div>
+                        {sectionsExpanded.projects && (
+                            <div className="section-body">
+                                {state.projects.map((proj, i) => (
+                                    <div key={proj.id} className="entry-card">
+                                        <div className="entry-card-header">
+                                            <span className="entry-title">Project #{i + 1}</span>
+                                            <button className="icon-btn danger" onClick={() => removeArrayItem('projects', i)}>✕</button>
+                                        </div>
+                                        <div className="field-row">
+                                            <div className="field-group">
+                                                <label>Project Name</label>
+                                                <input type="text" value={proj.name} onChange={e => updateArrayItem('projects', i, 'name', e.target.value)} />
+                                            </div>
+                                            <div className="field-group">
+                                                <label>Technologies Used</label>
+                                                <input type="text" value={proj.tech} onChange={e => updateArrayItem('projects', i, 'tech', e.target.value)} />
+                                            </div>
+                                        </div>
+                                        <div className="field-group">
+                                            <label>Project URL</label>
+                                            <input type="text" value={proj.url} onChange={e => updateArrayItem('projects', i, 'url', e.target.value)} />
+                                        </div>
+                                        <div className="field-group">
+                                            <label>Description</label>
+                                            <textarea rows="3" value={proj.desc} onChange={e => updateArrayItem('projects', i, 'desc', e.target.value)} />
+                                        </div>
+                                    </div>
+                                ))}
+                                <button className="add-btn" onClick={() => addArrayItem('projects', { name: '', tech: '', url: '', desc: '' })}>+ Add Project</button>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* CUSTOM SECTIONS */}
+                    {(state.customSections || []).map((section, sectionIndex) => (
+                        <div className="section-card" id={`custom-${section.id}`} key={section.id}>
+                            <div className="section-header" onClick={() => toggleSection(`custom-${section.id}`)}>
+                                <span className="section-icon">⭐</span>
+                                <input
+                                    type="text"
+                                    style={{ flex: 1, background: 'transparent', border: 'none', fontSize: '0.875rem', fontWeight: 600, color: 'var(--text)', outline: 'none', padding: 0 }}
+                                    value={section.title}
+                                    onClick={(e) => e.stopPropagation()}
+                                    onChange={e => {
+                                        const newSections = [...state.customSections];
+                                        newSections[sectionIndex].title = e.target.value;
+                                        setState(p => ({ ...p, customSections: newSections }));
+                                    }}
+                                />
+                                <button className="icon-btn danger" style={{ marginLeft: '10px' }} onClick={(e) => {
+                                    e.stopPropagation();
+                                    const newSections = [...state.customSections];
+                                    newSections.splice(sectionIndex, 1);
+                                    setState(p => ({ ...p, customSections: newSections }));
+                                }}>✕</button>
+                                <span className={`section-toggle ${sectionsExpanded[`custom-${section.id}`] ? 'open' : ''}`}>▼</span>
+                            </div>
+                            {sectionsExpanded[`custom-${section.id}`] !== false && (
+                                <div className="section-body">
+                                    {section.items.map((item, i) => (
+                                        <div key={item.id} className="entry-card">
+                                            <div className="entry-card-header">
+                                                <span className="entry-title">Item #{i + 1}</span>
+                                                <button className="icon-btn danger" onClick={() => {
+                                                    const newSections = [...state.customSections];
+                                                    newSections[sectionIndex].items.splice(i, 1);
+                                                    setState(p => ({ ...p, customSections: newSections }));
+                                                }}>✕</button>
+                                            </div>
+                                            <div className="field-row">
+                                                <div className="field-group">
+                                                    <label>Title / Header</label>
+                                                    <input type="text" value={item.title} onChange={e => {
+                                                        const newSections = [...state.customSections];
+                                                        newSections[sectionIndex].items[i].title = e.target.value;
+                                                        setState(p => ({ ...p, customSections: newSections }));
+                                                    }} />
+                                                </div>
+                                                <div className="field-group">
+                                                    <label>Subtitle / Organization</label>
+                                                    <input type="text" value={item.subtitle} onChange={e => {
+                                                        const newSections = [...state.customSections];
+                                                        newSections[sectionIndex].items[i].subtitle = e.target.value;
+                                                        setState(p => ({ ...p, customSections: newSections }));
+                                                    }} />
+                                                </div>
+                                            </div>
+                                            <div className="field-row">
+                                                <div className="field-group">
+                                                    <label>Date / Duration</label>
+                                                    <input type="text" value={item.date} onChange={e => {
+                                                        const newSections = [...state.customSections];
+                                                        newSections[sectionIndex].items[i].date = e.target.value;
+                                                        setState(p => ({ ...p, customSections: newSections }));
+                                                    }} />
+                                                </div>
+                                                <div className="field-group">
+                                                    <label>Location / Details</label>
+                                                    <input type="text" value={item.location} onChange={e => {
+                                                        const newSections = [...state.customSections];
+                                                        newSections[sectionIndex].items[i].location = e.target.value;
+                                                        setState(p => ({ ...p, customSections: newSections }));
+                                                    }} />
+                                                </div>
+                                            </div>
+                                            <div className="field-group">
+                                                <label>Description</label>
+                                                <textarea rows="3" value={item.desc} onChange={e => {
+                                                    const newSections = [...state.customSections];
+                                                    newSections[sectionIndex].items[i].desc = e.target.value;
+                                                    setState(p => ({ ...p, customSections: newSections }));
+                                                }} />
+                                            </div>
+                                        </div>
+                                    ))}
+                                    <button className="add-btn" onClick={() => {
+                                        const newSections = [...state.customSections];
+                                        newSections[sectionIndex].items.push({ id: Date.now(), title: '', subtitle: '', date: '', location: '', desc: '' });
+                                        setState(p => ({ ...p, customSections: newSections }));
+                                    }}>+ Add Item</button>
+                                </div>
+                            )}
+                        </div>
+                    ))}
+
+                    <button className="btn btn-primary" style={{ width: '100%', padding: '12px', justifyContent: 'center', marginTop: '16px' }} onClick={() => {
+                        const newId = Date.now();
+                        setState(p => ({
+                            ...p,
+                            customSections: [...(p.customSections || []), { id: newId, title: 'Custom Section', items: [] }]
+                        }));
+                        setSectionsExpanded(prev => ({ ...prev, [`custom-${newId}`]: true }));
+                    }}>
+                        ⭐ Add Custom Section
+                    </button>
                 </div>
 
                 {/* PREVIEW PANEL */}
@@ -707,187 +889,6 @@ const ResumeBuilder = () => {
                         <div className="preview-wrap">
                             {renderPreview()}
                         </div>
-                        {/* SKILLS */}
-                        <div className="section-card" id="skills">
-                            <div className="section-header" onClick={() => toggleSection('skills')}>
-                                <span className="section-icon">⚡</span>
-                                <span className="section-title">Skills</span>
-                                <span className={`section-toggle ${sectionsExpanded.skills ? 'open' : ''}`}>▼</span>
-                            </div>
-                            {sectionsExpanded.skills && (
-                                <div className="section-body">
-                                    <div className="skill-tags">
-                                        {state.skills.map((skill, index) => (
-                                            <div key={index} className="skill-tag">
-                                                {skill}
-                                                <button onClick={() => {
-                                                    const newSkills = [...state.skills];
-                                                    newSkills.splice(index, 1);
-                                                    setState(p => ({ ...p, skills: newSkills }));
-                                                }}>✕</button>
-                                            </div>
-                                        ))}
-                                    </div>
-                                    <div className="skill-input-row" style={{ marginTop: '10px' }}>
-                                        <input
-                                            type="text"
-                                            placeholder="e.g. JavaScript, React, Project Management and press Enter"
-                                            onKeyDown={(e) => {
-                                                if (e.key === 'Enter' && e.target.value.trim()) {
-                                                    e.preventDefault();
-                                                    const newSkills = [...state.skills, e.target.value.trim()];
-                                                    setState(p => ({ ...p, skills: newSkills }));
-                                                    e.target.value = '';
-                                                }
-                                            }}
-                                        />
-                                    </div>
-                                </div>
-                            )}
-                        </div>
-
-                        {/* PROJECTS */}
-                        <div className="section-card" id="projects">
-                            <div className="section-header" onClick={() => toggleSection('projects')}>
-                                <span className="section-icon">🚀</span>
-                                <span className="section-title">Projects</span>
-                                <span className={`section-toggle ${sectionsExpanded.projects ? 'open' : ''}`}>▼</span>
-                            </div>
-                            {sectionsExpanded.projects && (
-                                <div className="section-body">
-                                    {state.projects.map((proj, i) => (
-                                        <div key={proj.id} className="entry-card">
-                                            <div className="entry-card-header">
-                                                <span className="entry-title">Project #{i + 1}</span>
-                                                <button className="icon-btn danger" onClick={() => removeArrayItem('projects', i)}>✕</button>
-                                            </div>
-                                            <div className="field-row">
-                                                <div className="field-group">
-                                                    <label>Project Name</label>
-                                                    <input type="text" value={proj.name} onChange={e => updateArrayItem('projects', i, 'name', e.target.value)} />
-                                                </div>
-                                                <div className="field-group">
-                                                    <label>Technologies Used</label>
-                                                    <input type="text" value={proj.tech} onChange={e => updateArrayItem('projects', i, 'tech', e.target.value)} />
-                                                </div>
-                                            </div>
-                                            <div className="field-group">
-                                                <label>Project URL</label>
-                                                <input type="text" value={proj.url} onChange={e => updateArrayItem('projects', i, 'url', e.target.value)} />
-                                            </div>
-                                            <div className="field-group">
-                                                <label>Description</label>
-                                                <textarea rows="3" value={proj.desc} onChange={e => updateArrayItem('projects', i, 'desc', e.target.value)} />
-                                            </div>
-                                        </div>
-                                    ))}
-                                    <button className="add-btn" onClick={() => addArrayItem('projects', { name: '', tech: '', url: '', desc: '' })}>+ Add Project</button>
-                                </div>
-                            )}
-                        </div>
-
-                        {/* CUSTOM SECTIONS */}
-                        {(state.customSections || []).map((section, sectionIndex) => (
-                            <div className="section-card" id={`custom-${section.id}`} key={section.id}>
-                                <div className="section-header" onClick={() => toggleSection(`custom-${section.id}`)}>
-                                    <span className="section-icon">⭐</span>
-                                    <input
-                                        type="text"
-                                        style={{ flex: 1, background: 'transparent', border: 'none', fontSize: '0.875rem', fontWeight: 600, color: 'var(--text)', outline: 'none', padding: 0 }}
-                                        value={section.title}
-                                        onClick={(e) => e.stopPropagation()}
-                                        onChange={e => {
-                                            const newSections = [...state.customSections];
-                                            newSections[sectionIndex].title = e.target.value;
-                                            setState(p => ({ ...p, customSections: newSections }));
-                                        }}
-                                    />
-                                    <button className="icon-btn danger" style={{ marginLeft: '10px' }} onClick={(e) => {
-                                        e.stopPropagation();
-                                        const newSections = [...state.customSections];
-                                        newSections.splice(sectionIndex, 1);
-                                        setState(p => ({ ...p, customSections: newSections }));
-                                    }}>✕</button>
-                                    <span className={`section-toggle ${sectionsExpanded[`custom-${section.id}`] ? 'open' : ''}`}>▼</span>
-                                </div>
-                                {sectionsExpanded[`custom-${section.id}`] !== false && (
-                                    <div className="section-body">
-                                        {section.items.map((item, i) => (
-                                            <div key={item.id} className="entry-card">
-                                                <div className="entry-card-header">
-                                                    <span className="entry-title">Item #{i + 1}</span>
-                                                    <button className="icon-btn danger" onClick={() => {
-                                                        const newSections = [...state.customSections];
-                                                        newSections[sectionIndex].items.splice(i, 1);
-                                                        setState(p => ({ ...p, customSections: newSections }));
-                                                    }}>✕</button>
-                                                </div>
-                                                <div className="field-row">
-                                                    <div className="field-group">
-                                                        <label>Title / Header</label>
-                                                        <input type="text" value={item.title} onChange={e => {
-                                                            const newSections = [...state.customSections];
-                                                            newSections[sectionIndex].items[i].title = e.target.value;
-                                                            setState(p => ({ ...p, customSections: newSections }));
-                                                        }} />
-                                                    </div>
-                                                    <div className="field-group">
-                                                        <label>Subtitle / Organization</label>
-                                                        <input type="text" value={item.subtitle} onChange={e => {
-                                                            const newSections = [...state.customSections];
-                                                            newSections[sectionIndex].items[i].subtitle = e.target.value;
-                                                            setState(p => ({ ...p, customSections: newSections }));
-                                                        }} />
-                                                    </div>
-                                                </div>
-                                                <div className="field-row">
-                                                    <div className="field-group">
-                                                        <label>Date / Duration</label>
-                                                        <input type="text" value={item.date} onChange={e => {
-                                                            const newSections = [...state.customSections];
-                                                            newSections[sectionIndex].items[i].date = e.target.value;
-                                                            setState(p => ({ ...p, customSections: newSections }));
-                                                        }} />
-                                                    </div>
-                                                    <div className="field-group">
-                                                        <label>Location / Details</label>
-                                                        <input type="text" value={item.location} onChange={e => {
-                                                            const newSections = [...state.customSections];
-                                                            newSections[sectionIndex].items[i].location = e.target.value;
-                                                            setState(p => ({ ...p, customSections: newSections }));
-                                                        }} />
-                                                    </div>
-                                                </div>
-                                                <div className="field-group">
-                                                    <label>Description</label>
-                                                    <textarea rows="3" value={item.desc} onChange={e => {
-                                                        const newSections = [...state.customSections];
-                                                        newSections[sectionIndex].items[i].desc = e.target.value;
-                                                        setState(p => ({ ...p, customSections: newSections }));
-                                                    }} />
-                                                </div>
-                                            </div>
-                                        ))}
-                                        <button className="add-btn" onClick={() => {
-                                            const newSections = [...state.customSections];
-                                            newSections[sectionIndex].items.push({ id: Date.now(), title: '', subtitle: '', date: '', location: '', desc: '' });
-                                            setState(p => ({ ...p, customSections: newSections }));
-                                        }}>+ Add Item</button>
-                                    </div>
-                                )}
-                            </div>
-                        ))}
-
-                        <button className="btn btn-primary" style={{ width: '100%', padding: '12px', justifyContent: 'center', marginTop: '16px' }} onClick={() => {
-                            const newId = Date.now();
-                            setState(p => ({
-                                ...p,
-                                customSections: [...(p.customSections || []), { id: newId, title: 'Custom Section', items: [] }]
-                            }));
-                            setSectionsExpanded(prev => ({ ...prev, [`custom-${newId}`]: true }));
-                        }}>
-                            ⭐ Add Custom Section
-                        </button>
                     </div>
                 )}
             </div>
