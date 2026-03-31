@@ -50,9 +50,19 @@ The project is split into a **Frontend** (React + Vite) and a **Backend** (Node.
 5. **Session & User Backend Data (In development):**
    - JWT-based login, user registration structure, middleware for securing profile routes. 
 
+4. **Interactive & Visual Enhancements**
+   - Dynamic Resume Templates: Creative, recruiter-friendly designs with modular sections.
+   - Visual Analytics Dashboard: Tracks resume performance (views, ATS scores, recruiter feedback).
+   - Industry-Specific Branding: Tailors design for corporate vs. creative fields.
+
+5. **Smart Integrations**
+   - LinkedIn Sync: Auto-imports and updates resume data from LinkedIn.
+   - Job Board Integration: Directly matches resumes with postings on platforms like Indeed or Naukri.
+   - AI Chat Assistant: Provides real-time feedback on phrasing, tone, and impact.
+
 ---
 
-## 4. Key Directory Structure
+6. Key Directory Structure
 
 ```text
 RESUME-BUILDER/
@@ -77,7 +87,7 @@ RESUME-BUILDER/
     └── package.json       # Frontend dependencies (React, Vite)
 ```
 
-## 5. Deployment / Scripts
+7. Deployment / Scripts
 - **Start Frontend Development Server:** `npm run dev` (Runs Vite on `localhost:5173`)
 - **Build Frontend Production Package:** `npm run build`
 - **Start Backend API Server:** `npm start` (Runs Node server on `localhost:5000`)

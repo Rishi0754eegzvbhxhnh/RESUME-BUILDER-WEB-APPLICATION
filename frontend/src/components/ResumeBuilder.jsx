@@ -61,6 +61,39 @@ const ResumeBuilder = () => {
 
     const [aiSummaryLoading, setAiSummaryLoading] = useState(false);
 
+    // ATS States
+    const [jobDesc, setJobDesc] = useState('');
+    const [atsResults, setAtsResults] = useState(null);
+    const [atsLoading, setAtsLoading] = useState(false);
+
+    const handleAtsScan = async () => {
+        if (!jobDesc.trim()) return;
+        setAtsLoading(true);
+        try {
+            const res = await resumeAPI.atsOptimize({ resumeData: state, jobDescription: jobDesc });
+            setAtsResults(res.data);
+            localStorage.setItem('lastAtsScore', res.data.score);
+            localStorage.setItem('lastAtsDetails', JSON.stringify(res.data));
+            // If the user hasn't seen the dashboard, let's at least show them the score
+            alert(`ATS Scan Complete! Your resume scores ${res.data.score}/100 for this role.`);
+        } catch (error) {
+            console.error("ATS Error:", error);
+            alert("Error scanning resume against job description.");
+        } finally {
+            setAtsLoading(false);
+        }
+    };
+
+    const fixKeywords = () => {
+        if (!atsResults?.missingKeywords) return;
+        const newSkills = [...state.skills];
+        atsResults.missingKeywords.forEach(kw => {
+            if (!newSkills.includes(kw)) newSkills.push(kw);
+        });
+        setState(prev => ({ ...prev, skills: newSkills }));
+        alert("Top keywords successfully injected into your skills section!");
+    };
+
     // Dynamic Font Loader
     useEffect(() => {
         const fontName = fontFamily.replace(/ /g, '+');
@@ -147,42 +180,42 @@ const ResumeBuilder = () => {
         if (!previewElement) return;
 
         try {
-            // Include fonts and basic layout sizing via style tag
-            const htmlContent = `
-                <html>
-                <head>
-                    <link href="https://fonts.googleapis.com/css2?family=${fontFamily.replace(/ /g, '+')}:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-                    <style>
-                        body { margin: 0; padding: 0; display: flex; justify-content: center; }
-                        #resume-preview-container {
-                            width: 595px; min-height: 842px; background: white;
-                        }
-                    </style>
-                    <script src="https://cdn.tailwindcss.com"></script>
-                </head>
-                <body>
-                    <div id="resume-preview-container">
-                        ${previewElement.innerHTML}
-                    </div>
-                </body>
-                </html>
-            `;
+            // Temporarily reset zoom so we capture at 1:1 scale
+            const resumeInner = previewElement.querySelector('[style*="transform"]') || previewElement.firstElementChild;
+            const prevTransform = resumeInner?.style.transform || '';
+            if (resumeInner) resumeInner.style.transform = 'scale(1)';
 
-            const response = await fetch('http://localhost:5000/api/resume/export-pdf', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ htmlContent })
+            const canvas = await html2canvas(previewElement, {
+                scale: 2,
+                useCORS: true,
+                allowTaint: true,
+                backgroundColor: '#ffffff',
+                logging: false,
+                width: previewElement.scrollWidth,
+                height: previewElement.scrollHeight,
             });
 
-            if (!response.ok) throw new Error("Failed to generate PDF");
+            if (resumeInner) resumeInner.style.transform = prevTransform;
 
-            const blob = await response.blob();
-            const url = window.URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `${state.personal.firstName || 'Resume'}_Download.pdf`;
-            a.click();
-            window.URL.revokeObjectURL(url);
+            // A4 dimensions in mm
+            const A4_WIDTH = 210;
+            const A4_HEIGHT = 297;
+
+            const imgData = canvas.toDataURL('image/jpeg', 1.0);
+            const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+            const imgWidth = A4_WIDTH;
+            const imgHeight = (canvas.height * A4_WIDTH) / canvas.width;
+
+            // If content is taller than one page, split across pages
+            let yOffset = 0;
+            while (yOffset < imgHeight) {
+                if (yOffset > 0) pdf.addPage();
+                pdf.addImage(imgData, 'JPEG', 0, -yOffset, imgWidth, imgHeight);
+                yOffset += A4_HEIGHT;
+            }
+
+            pdf.save(`${state.personal.firstName || 'Resume'}_Download.pdf`);
         } catch (error) {
             console.error("Could not generate PDF", error);
             alert("Error downloading PDF");
@@ -239,6 +272,27 @@ const ResumeBuilder = () => {
         }
     };
 
+    const handleAiChat = async () => {
+        if (!aiInput.trim()) return;
+        const msg = aiInput.trim();
+        setAiInput('');
+        setAiMessages(prev => [...prev, { role: 'user', text: msg }]);
+        setAiLoading(true);
+
+        try {
+            const res = await resumeAPI.chatAI({
+                message: msg,
+                context: { title: state.personal.title, summary: state.summary }
+            });
+            setAiMessages(prev => [...prev, { role: 'assistant', text: res.data.reply }]);
+        } catch (error) {
+            console.error("Chat Error:", error);
+            setAiMessages(prev => [...prev, { role: 'assistant', text: "Sorry, I'm having trouble connecting right now." }]);
+        } finally {
+            setAiLoading(false);
+        }
+    };
+
     const [sectionsExpanded, setSectionsExpanded] = useState({
         personal: true, summary: true, experience: true, education: true,
         skills: true, projects: true, certifications: true, languages: true
@@ -285,28 +339,7 @@ const ResumeBuilder = () => {
 
     return (
         <>
-            {/* TOPBAR */}
-            <div className="topbar">
-                <div className="logo">Resume<span>AI</span></div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flex: 1, padding: '0 24px' }}>
-                    <div style={{ fontSize: '0.78rem', color: 'var(--text3)' }}>Score:</div>
-                    <div className="progress-bar" style={{ flex: 1, maxWidth: '200px', margin: 0 }}>
-                        <div className="progress-fill" style={{ width: `${score}%` }}></div>
-                    </div>
-                    <div id="score-pct" style={{ fontSize: '0.78rem', color: 'var(--accent)', fontWeight: 600, fontFamily: "'DM Mono', monospace" }}>{score}%</div>
-                </div>
-                <div className="topbar-actions">
-                    <button className="btn btn-ghost" onClick={() => setIsDarkMode(!isDarkMode)}>
-                        {isDarkMode ? '☀️ Light' : '🌙 Dark'}
-                    </button>
-                    <button className="btn btn-ghost" onClick={() => setPreviewVisible(!previewVisible)}>
-                        <span>👁</span> Preview
-                    </button>
-                    <button className="btn btn-primary" onClick={downloadResume}>
-                        <span>⬇</span> Download PDF
-                    </button>
-                </div>
-            </div>
+
 
             {/* MAIN APP */}
             <div className="app">
@@ -324,8 +357,9 @@ const ResumeBuilder = () => {
                     <div className="sidebar-label">Template</div>
                     <div className="template-row flex-col items-start px-4 gap-2">
                         {Object.keys(localTemplates).map((key) => (
-                            <button key={key} className={`template-chip w-full !justify-start !text-left ${template === key ? 'active' : ''}`} onClick={() => setTemplate(key)}>
-                                <span className="capitalize">{localTemplates[key].name} (Local)</span>
+                            <button key={key} className={`template-chip w-full !justify-between !text-left ${template === key ? 'active' : ''}`} onClick={() => setTemplate(key)}>
+                                <span className="capitalize">{localTemplates[key].name}</span>
+                                {localTemplates[key].isAts && <span style={{ fontSize: '0.6rem', color: template === key ? 'white' : 'var(--accent3)', fontWeight: 700 }}>ATS ✓</span>}
                             </button>
                         ))}
                         {remoteTemplates.map((t) => (
@@ -357,15 +391,86 @@ const ResumeBuilder = () => {
                     </div>
 
                     <div className="sidebar-label">Text Color</div>
-                    <div className="color-picker-row flex flex-wrap gap-2" style={{ padding: '0 16px', paddingBottom: '16px' }}>
-                        {['#1e293b', '#334155', '#475569', '#111827', '#0f172a', '#171717'].map((c1, i) => (
-                            <div key={i} className={`color-dot cursor-pointer w-5 h-5 rounded-full ${textColor === c1 ? 'ring-2 ring-white scale-110' : ''}`} style={{ background: c1 }} onClick={() => setTextColor(c1)}></div>
-                        ))}
+                    <div className="sidebar-label">Controls</div>
+                    <div style={{ padding: '0 16px', display: 'flex', flexDirection: 'column', gap: '8px', paddingBottom: '24px' }}>
+                        <button className={`btn w-full !justify-start ${aiVisible ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setAiVisible(!aiVisible)}>
+                            ✨ AI Chat
+                        </button>
+                        <button className={`btn w-full !justify-start ${previewVisible ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setPreviewVisible(!previewVisible)}>
+                            👁 Preview
+                        </button>
+                        <button className="btn btn-success w-full !justify-start" onClick={downloadResume}>
+                            ⬇ Download
+                        </button>
                     </div>
                 </div>
 
                 {/* EDITOR */}
                 <div className="editor" id="editor" style={{ color: 'var(--text)' }}>
+                    
+                    {/* ATS OPTIMIZER SECTION */}
+                    <div className="section-card" style={{ border: '1px solid var(--accent)', background: 'rgba(108, 142, 247, 0.05)' }}>
+                        <div className="section-header" onClick={() => toggleSection('ats')}>
+                            <span className="section-icon">🎯</span>
+                            <span className="section-title">ATS Scan & Match</span>
+                            <span className={`section-toggle ${sectionsExpanded.ats ? 'open' : ''}`}>▼</span>
+                        </div>
+                        {sectionsExpanded.ats !== false && (
+                            <div className="section-body">
+                                <div style={{ fontSize: '0.8rem', color: 'var(--text2)', marginBottom: '12px' }}>Paste the job description below to see how well your resume matches.</div>
+                                <textarea 
+                                    rows="4" 
+                                    placeholder="Paste job description here..." 
+                                    value={jobDesc}
+                                    onChange={(e) => setJobDesc(e.target.value)}
+                                    style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
+                                />
+                                <button 
+                                    className="btn btn-primary" 
+                                    style={{ marginTop: '12px', width: '100%', justifyContent: 'center' }}
+                                    onClick={handleAtsScan}
+                                    disabled={atsLoading || !jobDesc.trim()}
+                                >
+                                    {atsLoading ? '🔬 Analyzing...' : '🔍 Scan & Match Keyword Engine'}
+                                </button>
+
+                                {atsResults && (
+                                    <div style={{ marginTop: '20px', padding: '16px', background: 'var(--surface)', borderRadius: '12px', border: '1px solid var(--border)' }}>
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+                                            <div style={{ fontSize: '0.9rem', fontWeight: 700 }}>ATS Match Score</div>
+                                            <div style={{ fontSize: '1.2rem', fontWeight: 800, color: atsResults.score > 80 ? 'var(--accent3)' : 'var(--warn)' }}>{atsResults.score}%</div>
+                                        </div>
+                                        
+                                        <div style={{ marginBottom: '16px' }}>
+                                            <div style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text3)', textTransform: 'uppercase', marginBottom: '8px' }}>Missing Keywords</div>
+                                            <div className="flex flex-wrap gap-2 mb-3">
+                                                {atsResults.missingKeywords.map((kw, i) => (
+                                                    <span key={i} style={{ padding: '4px 10px', background: 'rgba(248, 113, 113, 0.1)', color: 'var(--danger)', borderRadius: '20px', fontSize: '0.72rem', fontWeight: 600 }}>+ {kw}</span>
+                                                ))}
+                                            </div>
+                                            <button 
+                                                className="btn btn-ghost btn-sm w-full" 
+                                                style={{ border: '1px dashed var(--accent)', color: 'var(--accent)' }}
+                                                onClick={fixKeywords}
+                                            >
+                                                ✨ One-Click Inject Missing Keywords
+                                            </button>
+                                        </div>
+
+                                        <div>
+                                            <div style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text3)', textTransform: 'uppercase', marginBottom: '8px' }}>Impact Suggestions</div>
+                                            <ul style={{ paddingLeft: '18px', margin: 0 }}>
+                                                {atsResults.phrasingSuggestions.map((s, i) => (
+                                                    <li key={i} style={{ fontSize: '0.8rem', color: 'var(--text2)', marginBottom: '6px', lineHeight: 1.4 }}>{s}</li>
+                                                ))}
+                                            </ul>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                    </div>
+
                     {/* PERSONAL INFO */}
                     <div className="section-card" id="personal">
                         <div className="section-header" onClick={() => toggleSection('personal')}>
@@ -888,6 +993,59 @@ const ResumeBuilder = () => {
                         </div>
                         <div className="preview-wrap">
                             {renderPreview()}
+                        </div>
+                    </div>
+                )}
+                {/* AI CHAT PANEL */}
+                {aiVisible && (
+                    <div className="ai-panel">
+                        <div className="ai-header">
+                            <div className="ai-dot"></div>
+                            <span className="ai-title">AI Assistant</span>
+                            <button 
+                                style={{ background: 'transparent', border: 'none', color: 'var(--text2)', cursor: 'pointer', marginLeft: 'auto', fontSize: '1rem' }}
+                                onClick={() => setAiVisible(false)}
+                            >✕</button>
+                        </div>
+                        <div className="ai-body">
+                            {aiMessages.length === 0 ? (
+                                <div style={{ padding: '20px', textAlign: 'center', opacity: 0.6 }}>
+                                    <div style={{ fontSize: '2rem', marginBottom: '12px' }}>✨</div>
+                                    <div style={{ fontSize: '0.85rem' }}>Ask me to review your resume, or suggest better phrasing for an experience!</div>
+                                </div>
+                            ) : (
+                                aiMessages.map((m, i) => (
+                                    <div key={i} style={{ 
+                                        padding: '10px 14px', 
+                                        background: m.role === 'assistant' ? 'var(--surface2)' : 'var(--accent)', 
+                                        color: m.role === 'assistant' ? 'var(--text)' : 'white',
+                                        borderRadius: '12px',
+                                        fontSize: '0.8rem',
+                                        alignSelf: m.role === 'assistant' ? 'flex-start' : 'flex-end',
+                                        maxWidth: '90%',
+                                        lineHeight: 1.5,
+                                        border: m.role === 'assistant' ? '1px solid var(--border)' : 'none',
+                                        marginBottom: '10px'
+                                    }}>
+                                        {m.text}
+                                    </div>
+                                ))
+                            )}
+                            {aiLoading && <div style={{ fontSize: '0.7rem', color: 'var(--text3)', animation: 'pulse 1.5s infinite', padding: '10px' }}>AI is typing...</div>}
+                        </div>
+                        <div className="ai-input-area">
+                            <div className="ai-input-row">
+                                <input 
+                                    type="text" 
+                                    value={aiInput} 
+                                    onChange={(e) => setAiInput(e.target.value)} 
+                                    placeholder="Ask for feedback..." 
+                                    onKeyDown={(e) => e.key === 'Enter' && handleAiChat()}
+                                />
+                                <button className="ai-send-btn" onClick={handleAiChat} disabled={aiLoading || !aiInput.trim()}>
+                                    ➤
+                                </button>
+                            </div>
                         </div>
                     </div>
                 )}

@@ -1,5 +1,8 @@
 import React from 'react';
-import ResumeBuilder from './components/ResumeBuilder';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import MainLayout from './layouts/MainLayout';
+import Editor from './pages/Editor';
+import Dashboard from './pages/Dashboard';
 
 function App() {
   React.useEffect(() => {
@@ -8,9 +11,15 @@ function App() {
   }, []);
 
   return (
-    <>
-      <ResumeBuilder />
-    </>
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<MainLayout />}>
+          <Route index element={<Editor />} />
+          <Route path="dashboard" element={<Dashboard />} />
+          <Route path="*" element={<div className="p-10 font-bold">404 - Not Found</div>} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
   );
 }
 
