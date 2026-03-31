@@ -1,7 +1,4 @@
 import React, { useState } from 'react';
-import { 
-    LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, Cell, PieChart, Pie
-} from 'recharts'; // Wait, I need to check if recharts is installed. If not, I'll use simple CSS bars first.
 
 const Dashboard = () => {
     // Load from localStorage if present
